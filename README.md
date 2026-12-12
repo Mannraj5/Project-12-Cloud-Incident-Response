@@ -16,11 +16,31 @@ following NIST SP 800-61 Rev. 3.
 - Evidence preserved with S3 Object Lock, SHA-256 manifests and a chain of custody log.
 - Two playbooks ([compromised access key](playbooks/compromised-access-key.md), [logging tampering](playbooks/logging-tampering.md)) and an incident report with an Australian Notifiable Data Breaches assessment.
 
-## Results
+## Results so far
 
-> Lab not run yet. This table fills in from [`registers/scenarios.yml`](registers/scenarios.yml).
+| # | Attack | Result | First alert | Contained |
+|---|---|---|---|---|
+| S1 | Stop CloudTrail logging | succeeded: the guardrail SCP had never been attached | 4.6 min | 28.2 min (logging restarted) |
+| S1R | Same, after attaching the SCP | denied, and still alerted | 10.0 min | nothing to contain |
+| S2 | Admin IAM user with an access key | succeeded | 23.1 min | **4.0 min, automatic** |
+| S3–S5 | | not run yet | | |
 
-See [docs/detection-results.md](docs/detection-results.md).
+What the first three runs found:
+
+- **A preventive control that only existed on paper.** The Project 8 SCP that should deny
+  stopping trails had never been attached. It is now managed in
+  [`remediation/org-guardrails`](remediation/org-guardrails/), and the re-run was denied
+  ([design note 4](docs/design-notes.md#4-preventive-control-first-and-what-s1-actually-showed)).
+- **A detection gap.** In S2 only the access key alerted; creating the admin user and
+  attaching AdministratorAccess raised nothing. I wrote a new P9 rule for it, which alerted
+  on the real events on its first run
+  ([Project 9 PR](https://github.com/Mannraj5/Project-9-Cloud-Detection-Engineering/pull/1)).
+- **The automation beat the alert.** The containment Lambda disabled the S2 key
+  4 minutes after the attack, before any alert reached the SIEM. Most of the alert delay
+  was my manual log sync, not the rule.
+
+Full table, generated from [`registers/scenarios.yml`](registers/scenarios.yml):
+[docs/detection-results.md](docs/detection-results.md).
 
 ## Architecture
 
@@ -34,15 +54,18 @@ flowchart LR
   end
   AWS -->|org trail| B[(Trail bucket<br/>management account)]
   B --> A[Athena<br/>workgroup p12-ir]
-  B --> E[P9 Elastic SIEM<br/>10 rules]
+  B --> E[P9 Elastic SIEM<br/>11 rules]
   A --> V[(Evidence vault<br/>Object Lock)]
   E --> R[Detection results<br/>+ incident report]
   A --> R
   GD --> R
 ```
 
-The organisation SCP from Project 8 stays on all the time: Sydney only, and no stopping
-or deleting trails in member accounts.
+The organisation guardrail SCP stays on all the time: Sydney only (global services
+excepted), and no stopping or deleting trails in member accounts. Project 8 designed it;
+S1 showed it had never been attached; [`remediation/org-guardrails`](remediation/org-guardrails/)
+attaches it now, with the management account's `OrganizationAccountAccessRole` as the
+only break-glass exception.
 
 ## Run it
 
@@ -68,6 +91,7 @@ The full lab, including the AWS steps, is in [docs/lab-guide.md](docs/lab-guide.
 | `modules/key-containment/` | containment Lambda + schedule (Terraform, tests) |
 | `modules/evidence-vault/` | Object Lock evidence bucket (Terraform, tests) |
 | `infra/mgmt`, `infra/dev` | the two roots I apply |
+| `remediation/org-guardrails/` | the guardrail SCP that S1 found missing (kept after teardown) |
 | `playbooks/` | compromised access key, logging tampering |
 | `registers/scenarios.yml` | run log and detection results |
 | `ir/` | CLI: results table, evidence manifest and custody log, done check, identifier lint |

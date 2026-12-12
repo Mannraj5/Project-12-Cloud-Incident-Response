@@ -18,7 +18,7 @@ is not on this page, stop, run the rollback plan and write it down.
 
 | # | Stratus ID | ATT&CK | What it does | Expected outcome |
 |---|---|---|---|---|
-| S1 | `aws.defense-evasion.cloudtrail-stop` | T1685.002 (was T1562.008) | creates its own trail, then calls `StopLogging` | **denied** by the `ProtectAuditTrail` SCP; P9 rule should still alert on the denied call |
+| S1 | `aws.defense-evasion.cloudtrail-stop` | T1685.002 (was T1562.008) | creates its own trail, then calls `StopLogging` | **denied** by the `ProtectAuditTrail` SCP; P9 rule should still alert on the denied call. Actual: succeeded, the SCP had never been attached. Fixed and re-run as S1R: denied and alerted |
 | S2 | `aws.persistence.iam-create-admin-user` | T1136.003, T1098 | new IAM user with `AdministratorAccess` and an access key | succeeds; containment Lambda should deactivate the key |
 | S3 | `aws.persistence.iam-backdoor-user` | T1098.001 | new access key on an existing user | succeeds; P9 access key rule + containment |
 | S4 | `aws.exfiltration.ec2-share-ebs-snapshot` | T1537 | shares an EBS snapshot with an outside account ID | succeeds; likely no P9 rule (expected gap) |
@@ -57,5 +57,6 @@ Stop and roll back at once if any of these happen:
 4. Remove the `p12-RedTeamOperator` assignment.
 5. Record what happened in the run log and the incident report.
 
-Known exception: S1's own trail cannot be deleted by `stratus cleanup`, because the same SCP
-also denies `DeleteTrail`. The lab guide describes the change-controlled step for this.
+Known exception: S1's own trail cannot be deleted by `stratus cleanup` once the SCP is
+attached, because the SCP also denies `DeleteTrail`. It is deleted through the break-glass
+role `OrganizationAccountAccessRole`, which the SCP exempts (lab guide, S1 note).

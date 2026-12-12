@@ -14,7 +14,13 @@ I chose not to weaken the region guardrail for this. Instead, EventBridge Schedu
 Sydney runs a Lambda every 5 minutes. The Lambda calls the global IAM API, which the SCP
 allows, and deactivates any key created in the last 15 minutes by a user not on the
 allowlist. The cost is up to 5 minutes of extra delay. The gain is that it also catches
-keys whose event was never delivered.
+keys whose event was never delivered. In S2 the key was set to `Inactive` 4.0 minutes
+after the attack.
+
+Correction: when I made this decision, the SCP was not actually attached (S1 found that,
+see 4). The reasoning was right about the design and wrong about the live organisation.
+Since 2026-12-12 the SCP is attached from `remediation/org-guardrails`, so the region
+deny now really does block EventBridge and Lambda in `us-east-1`.
 
 **Production:** allow `events:*` and `lambda:*` in `us-east-1` for one named security
 automation role only (an SCP condition on `aws:PrincipalArn`), and react to the event in
@@ -40,16 +46,36 @@ Lambda and GuardDuty and cleans up whatever Stratus made. **Production:** a scop
 responder role (IAM key and user actions, EC2 snapshot permissions, Secrets Manager
 rotation) and a separate deploy pipeline for the automation.
 
-## 4. Preventive control first: S1 is expected to fail
+## 4. Preventive control first, and what S1 actually showed
 
-The P8 SCP denies `StopLogging`, `DeleteTrail` and `UpdateTrail` on every trail in member
-accounts. Running `cloudtrail-stop` anyway shows two things: the guardrail works, and the
-detection still fires on the **denied** call. A denied tampering attempt is still an
-incident: someone with admin rights tried to blind the logs.
+The plan: the Project 8 SCP denies `StopLogging`, `DeleteTrail` and `UpdateTrail` in
+member accounts, so S1 (`cloudtrail-stop`) should be denied, and the P9 rule should still
+alert on the denied call.
 
-The same SCP blocks Stratus from deleting its own warm-up trail. The lab guide uses a
-narrow, temporary SCP change for cleanup, so that the change itself shows up in the P9
-guardrail alerts.
+What happened: `StopLogging` **succeeded**. The organisation had only `FullAWSAccess` and
+a leave/close-account deny attached. The Project 8 guardrail SCP (region deny plus trail
+protection) had been written but never attached. The org trail itself was not affected,
+because the management account owns it, and P9 alerted in 4.6 minutes. Every earlier
+statement that "the SCP blocks this" in my lab was untested until S1.
+
+The fix is `remediation/org-guardrails`: the same two statements, attached at the root,
+managed by Terraform with its own state and never destroyed at teardown. Before applying
+it I checked Dev and Prod logs for non-Sydney calls by anything other than a global
+service; the only ones were `s3:ListMultiRegionAccessPoints` from the Project 11
+assessment, now exempt.
+
+S1R re-ran the attack: `StopLogging` was denied by the SCP, and P9 still raised a
+Critical alert on the denied call. A blocked tampering attempt is still an incident.
+
+Cleanup: the SCP also stops Stratus deleting its own warm-up trail. Both statements
+exempt `OrganizationAccountAccessRole`, the role the management account uses to reach
+member accounts. Its trust policy only allows the management account, so it works as
+break-glass: the leftover trail was deleted through it, and P9 alerted on that
+`DeleteTrail` as well. This replaces the plan to edit the SCP temporarily, which would
+have left the organisation unprotected during the edit.
+
+**Production:** test every preventive control with a real attempt before relying on it,
+alert on any use of the break-glass role, and require two people to assume it.
 
 ## 5. Evidence: Object Lock in GOVERNANCE mode, plus hashes
 

@@ -60,23 +60,32 @@ Switch modes with `terraform -chdir=infra/dev apply -var containment_mode=enforc
 
 ### S1 note: the trail Stratus cannot delete
 
-S1 warm-up creates a trail in Dev and detonation calls `StopLogging`. The P8 SCP
-`ProtectAuditTrail` denies `StopLogging`, `DeleteTrail` and `UpdateTrail` on every trail, so the
-attack is blocked, and then `stratus cleanup` is blocked too. The warm-up trail is left behind.
+S1 warm-up creates a trail in Dev and detonation calls `StopLogging`. The guardrail SCP
+(`remediation/org-guardrails`) denies `StopLogging`, `DeleteTrail`, `UpdateTrail` and
+`PutEventSelectors`, so the attack is blocked, and then `stratus cleanup` is blocked too.
+The warm-up trail is left behind.
 
-How it is handled (change-controlled, about 10 minutes):
+(In the first run, S1, the SCP had never been attached, so the attack and the cleanup
+both worked. See `design-notes.md`, decision 4.)
+
+How it is handled:
 
 1. Note the trail name from `stratus status` or the CloudTrail console. It starts with `stratus-red-team`.
-2. In the management account, edit the SCP: the `DeleteTrail` action moves into a second statement that uses `NotResource` for that one trail ARN. `StopLogging` and `UpdateTrail` stay denied everywhere.
-3. `stratus cleanup aws.defense-evasion.cloudtrail-stop`, then confirm the trail is gone.
-4. Put the SCP back exactly as it was, and diff it against `config/aws/scp-guardrails.json` in the P8 repo.
-5. Both SCP edits are guardrail changes, so P9 `aws_guardrail_policy_change` should alert twice. Record them as expected alerts from a planned change.
+2. Delete it through the break-glass role, which the SCP exempts. The profile
+   `p12-breakglass-dev` assumes `OrganizationAccountAccessRole` in Dev from the
+   management Admin session:
+   `aws cloudtrail delete-trail --name <trail> --region ap-southeast-2 --profile p12-breakglass-dev`
+3. `stratus cleanup aws.defense-evasion.cloudtrail-stop` as the red team, which now only removes the bucket and its own state.
+4. Confirm only the organisation trail is left and no `stratus` bucket exists.
+5. P9 `aws_cloudtrail_logging_tampering` alerts on the break-glass `DeleteTrail`. Record it as an expected alert from planned cleanup.
 
 ## 4. Investigate
 
 1. **Event history** (Dev console, `p12-responder-dev`): fastest first look. Filter on the user name or the event name.
 2. **Athena** (`p12-investigator-mgmt`): `athena/10-attacker-timeline.sql` for the full timeline, then the scenario query in `athena/20-scenario-queries.sql`. Logs reach the bucket about 5 to 15 minutes after the call.
 3. **P9 SIEM**: sync and ingest the Dev logs as in P9, then check Alerts. Record each alert's time in `detections`.
+   IAM is a global service and its events are logged in `us-east-1`, so sync the Dev
+   `us-east-1` folder as well as `ap-southeast-2`, or S2 and S3 show nothing.
 4. **GuardDuty** (Dev console): note any finding type and time. Record it as `{by: guardduty:<FindingType>, alert_at: ...}`.
 5. Export the timeline CSV from Athena into `cases/<id>/` (gitignored).
 
