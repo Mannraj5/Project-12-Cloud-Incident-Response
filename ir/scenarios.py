@@ -114,8 +114,9 @@ def render(data: dict[str, Any]) -> str:
         )
     total = len(data.get("scenarios", []))
     detected = sum(1 for s in data["scenarios"] if s["detection"] == "detected")
-    gaps = sum(1 for s in data["scenarios"] if s["detection"] == "gap")
-    lines += ["", f"**{detected} of {total} detected, {gaps} gaps turned into new rules.**", ""]
+    # Counts full gaps and partial ones (detected, but part of the attack raised nothing).
+    new_rules = sum(1 for s in data["scenarios"] if s.get("new_rule"))
+    lines += ["", f"**{detected} of {total} detected, {new_rules} gap{'' if new_rules == 1 else 's'} turned into new rules.**", ""]
     return "\n".join(lines)
 
 

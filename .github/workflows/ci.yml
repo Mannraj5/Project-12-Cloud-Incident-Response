@@ -72,7 +72,7 @@ jobs:
       - name: terraform validate
         if: ${{ !cancelled() }}
         run: |
-          for dir in modules/* infra/mgmt infra/dev; do
+          for dir in modules/* infra/mgmt infra/dev remediation/org-guardrails; do
             echo "::group::$dir"
             terraform -chdir="$dir" init -backend=false -input=false >/dev/null
             terraform -chdir="$dir" validate

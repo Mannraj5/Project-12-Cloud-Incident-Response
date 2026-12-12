@@ -11,31 +11,71 @@ scenarios:
     technique: aws.defense-evasion.cloudtrail-stop
     attack: T1685.002
     title: Stop CloudTrail logging
-    window: null          # e.g. 2026-12-13T09:00Z/2026-12-13T10:00Z
-    detonated_at: null
-    outcome: pending
-    expected_control: SCP ProtectAuditTrail (preventive)
-    detections: []        # - {by: p9:aws_cloudtrail_logging_tampering, alert_at: ..., }
-    detection: pending
-    contained_at: null
+    window: 2026-12-12T06:20:42Z/2026-12-12T07:03:16Z
+    detonated_at: 2026-12-12T06:29:50Z
+    outcome: succeeded
+    expected_control: SCP ProtectAuditTrail (preventive) - NOT ATTACHED, see notes
+    detections:
+      - {by: "p9:aws_cloudtrail_logging_tampering", alert_at: 2026-12-12T06:34:24Z}
+    detection: detected
+    contained_at: 2026-12-12T06:58:02Z  # responder StartLogging
     new_rule: null
-    cleanup_verified: false
-    notes: ""
+    cleanup_verified: true   # 07:03Z stratus cleanup; no non-org trails, no stratus bucket
+    notes: >-
+      StopLogging on the Stratus trail returned OK. Expected AccessDenied from the P8
+      ProtectAuditTrail SCP, but the organisation has only FullAWSAccess and
+      DenyLeaveAndCloseAccount attached: the P8 guardrail SCP (region deny + trail
+      protection) was never attached. Org trail unaffected (owned by management).
+      The Stratus cleanup DeleteTrail (07:03:32Z, red team role) raised a second
+      alert at 07:24:24Z: expected, from planned cleanup inside the window.
+
+  - id: S1R
+    technique: aws.defense-evasion.cloudtrail-stop
+    attack: T1685.002
+    title: Stop CloudTrail logging (re-test after attaching the guardrail SCP)
+    window: 2026-12-12T07:13:33Z/2026-12-12T08:57:47Z
+    detonated_at: 2026-12-12T07:14:26Z
+    outcome: blocked
+    expected_control: SCP harbourline-guardrails (p-76dazzia), attached 2026-12-12 as the S1 fix
+    detections:
+      - {by: "p9:aws_cloudtrail_logging_tampering", alert_at: 2026-12-12T07:24:24Z}
+    detection: detected
+    contained_at: null    # nothing to contain: the call was denied
+    new_rule: null
+    cleanup_verified: true   # break-glass DeleteTrail, then stratus cleanup 08:57Z; only the org trail left, no stratus bucket
+    notes: >-
+      The P9 rule alerts on the denied attempt too (errorCode AccessDenied), so a
+      blocked tamper attempt still reaches the analyst. A second attempt at
+      07:15:37Z was not yet delivered at ingest time.
+      The break-glass DeleteTrail (08:56:53Z) raised an expected alert at 09:14:24Z.
+      StopLogging denied by the new SCP ("explicit deny in a service control policy").
+      Stratus cleanup cannot delete the trail either; cleanup runs through the
+      break-glass role OrganizationAccountAccessRole.
 
   - id: S2
     technique: aws.persistence.iam-create-admin-user
     attack: T1136.003
     title: Create an administrative IAM user
-    window: null
-    detonated_at: null
-    outcome: pending
-    expected_control: P9 aws_iam_access_key_created + p12-key-containment
-    detections: []
-    detection: pending
-    contained_at: null
-    new_rule: null
-    cleanup_verified: false
-    notes: ""
+    window: 2026-12-12T09:01:16Z/2026-12-12T09:29:50Z
+    detonated_at: 2026-12-12T09:01:16Z
+    outcome: succeeded
+    expected_control: p12-key-containment (enforce) + P9 aws_iam_access_key_created; no P9 rule for CreateUser / admin policy attach
+    detections:
+      - {by: "p9:aws_iam_access_key_created", alert_at: 2026-12-12T09:24:24Z}
+      - {by: "p9:aws_iam_user_created_or_admin_attached", alert_at: 2026-12-12T09:59:52Z, note: "new rule, first run after import"}
+    detection: detected
+    contained_at: 2026-12-12T09:05:16Z  # CloudTrail UpdateAccessKey by p12-key-containment-lambda, key ...DXQ5
+    new_rule: "p9:aws_iam_user_created_or_admin_attached"
+    cleanup_verified: true   # stratus cleanup 09:29:50Z removed key, policy and user; no IAM users left
+    notes: >-
+      Stratus created malicious-iam-user, attached AdministratorAccess and created an
+      access key (the show text omits the key). Automated containment set the key
+      Inactive 4.0 min after detonation; the admin user itself is still there.
+      Only the access key raised an alert. CreateUser and the AdministratorAccess
+      attach (09:01:16-17Z) raised nothing: partial gap. New P9 rule
+      aws_iam_user_created_or_admin_attached (High) imported 09:5xZ; its first run alerted
+      on both events at 09:59:52Z.
+      Alert latency 23.1 min is mostly manual sync/ingest, not the rule.
 
   - id: S3
     technique: aws.persistence.iam-backdoor-user

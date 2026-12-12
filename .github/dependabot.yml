@@ -9,6 +9,6 @@ updates:
     schedule:
       interval: monthly
   - package-ecosystem: terraform
-    directories: ["/infra/mgmt", "/infra/dev"]
+    directories: ["/infra/mgmt", "/infra/dev", "/remediation/org-guardrails"]
     schedule:
       interval: monthly

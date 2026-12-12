@@ -19,9 +19,14 @@ def finished():
         s["detections"] = [{"by": "p9:rule", "alert_at": "2026-12-13T09:22:30Z"}]
         s["detection"] = "detected"
         s["cleanup_verified"] = True
+        s["contained_at"] = None
     data["teardown"] = {k: True for k in data["teardown"]}
     data["teardown"]["cost_usd"] = 0.12
     return data
+
+
+def by_id(data, sid):
+    return next(s for s in data["scenarios"] if s["id"] == sid)
 
 
 def test_committed_register_is_valid():
@@ -44,18 +49,18 @@ def test_fresh_register_is_not_done():
 
 def test_gap_needs_a_new_rule():
     data = finished()
-    data["scenarios"][3]["detection"] = "gap"
-    data["scenarios"][3]["detections"] = []
+    by_id(data, "S4")["detection"] = "gap"
+    by_id(data, "S4")["detections"] = []
     assert any("new_rule" in e for e in scenarios.validate(data))
-    data["scenarios"][3]["new_rule"] = "p9:aws_ebs_snapshot_shared_externally"
+    by_id(data, "S4")["new_rule"] = "p9:aws_ebs_snapshot_shared_externally"
     assert scenarios.validate(data) == []
 
 
 def test_times_must_make_sense():
     data = finished()
-    data["scenarios"][0]["detections"][0]["alert_at"] = "2026-12-13T09:00:00Z"  # before detonation
-    data["scenarios"][1]["detonated_at"] = "2026-12-13T12:00:00Z"  # outside window
-    data["scenarios"][1]["detections"][0]["alert_at"] = "2026-12-13T12:05:00Z"
+    by_id(data, "S1")["detections"][0]["alert_at"] = "2026-12-13T09:00:00Z"  # before detonation
+    by_id(data, "S2")["detonated_at"] = "2026-12-13T12:00:00Z"  # outside window
+    by_id(data, "S2")["detections"][0]["alert_at"] = "2026-12-13T12:05:00Z"
     errors = scenarios.validate(data)
     assert any("S1" in e and "before the detonation" in e for e in errors)
     assert any("S2" in e and "outside the window" in e for e in errors)
@@ -64,12 +69,23 @@ def test_times_must_make_sense():
 def test_minutes_to_alert_in_table():
     table = scenarios.render(finished())
     assert "| 12.5 |" in table
-    assert "**5 of 5 detected, 0 gaps turned into new rules.**" in table
+    data = finished()
+    n = len(data["scenarios"])
+    k = sum(1 for s in data["scenarios"] if s.get("new_rule"))
+    assert f"**{n} of {n} detected, {k} gap{"" if k == 1 else "s"} turned into new rules.**" in table
+
+
+def test_partial_gap_counts_as_new_rule():
+    data = finished()
+    for s in data["scenarios"]:
+        s["new_rule"] = None
+    by_id(data, "S2")["new_rule"] = "p9:aws_iam_user_created_or_admin_attached"
+    assert "1 gap turned into new rules" in scenarios.render(data)
 
 
 def test_bad_ids_are_rejected():
     data = finished()
-    data["scenarios"][0]["technique"] = "cloudtrail-stop"
-    data["scenarios"][0]["attack"] = "T15"
+    by_id(data, "S1")["technique"] = "cloudtrail-stop"
+    by_id(data, "S1")["attack"] = "T15"
     errors = scenarios.validate(data)
     assert len([e for e in errors if e.startswith("S1")]) == 2
