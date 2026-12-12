@@ -1,0 +1,90 @@
+# Run log and detection results, one entry per Stratus technique.
+# `python -m ir results` validates this file and writes docs/detection-results.md.
+#
+# Times are UTC, ISO 8601. Leave a field null until it is known.
+# outcome:    pending | succeeded | blocked   (what the attack achieved)
+# detection:  pending | detected | gap        (did any of my controls alert)
+# For a gap, new_rule must name the rule written to close it.
+
+scenarios:
+  - id: S1
+    technique: aws.defense-evasion.cloudtrail-stop
+    attack: T1685.002
+    title: Stop CloudTrail logging
+    window: null          # e.g. 2026-12-13T09:00Z/2026-12-13T10:00Z
+    detonated_at: null
+    outcome: pending
+    expected_control: SCP ProtectAuditTrail (preventive)
+    detections: []        # - {by: p9:aws_cloudtrail_logging_tampering, alert_at: ..., }
+    detection: pending
+    contained_at: null
+    new_rule: null
+    cleanup_verified: false
+    notes: ""
+
+  - id: S2
+    technique: aws.persistence.iam-create-admin-user
+    attack: T1136.003
+    title: Create an administrative IAM user
+    window: null
+    detonated_at: null
+    outcome: pending
+    expected_control: P9 aws_iam_access_key_created + p12-key-containment
+    detections: []
+    detection: pending
+    contained_at: null
+    new_rule: null
+    cleanup_verified: false
+    notes: ""
+
+  - id: S3
+    technique: aws.persistence.iam-backdoor-user
+    attack: T1098.001
+    title: Create an access key on an existing IAM user
+    window: null
+    detonated_at: null
+    outcome: pending
+    expected_control: P9 aws_iam_access_key_created + p12-key-containment
+    detections: []
+    detection: pending
+    contained_at: null
+    new_rule: null
+    cleanup_verified: false
+    notes: ""
+
+  - id: S4
+    technique: aws.exfiltration.ec2-share-ebs-snapshot
+    attack: T1537
+    title: Share an EBS snapshot with an outside account
+    window: null
+    detonated_at: null
+    outcome: pending
+    expected_control: none known (expected gap) / GuardDuty
+    detections: []
+    detection: pending
+    contained_at: null
+    new_rule: null
+    cleanup_verified: false
+    notes: ""
+
+  - id: S5
+    technique: aws.credential-access.secretsmanager-batch-retrieve-secrets
+    attack: T1555.006
+    title: Read many Secrets Manager secrets in batches
+    window: null
+    detonated_at: null
+    outcome: pending
+    expected_control: none known (expected gap) / GuardDuty
+    detections: []
+    detection: pending
+    contained_at: null
+    new_rule: null
+    cleanup_verified: false
+    notes: ""
+
+teardown:
+  red_team_assignment_removed: false
+  guardduty_disabled: false
+  containment_disabled: false
+  stratus_cleanup_all: false
+  cost_usd: null          # real spend from Cost Explorer, e.g. 0.12

@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (gitignored).
+aws_profile         = "p12-responder-dev"
+dev_account_id      = "222222222222"
+containment_enabled = true
+containment_mode    = "dry-run"
+guardduty_enabled   = true

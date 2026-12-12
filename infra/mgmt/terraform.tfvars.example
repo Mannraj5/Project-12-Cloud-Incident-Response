@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars (gitignored) and fill in your real values.
+aws_profile           = "p12-admin-mgmt"
+management_account_id = "111111111111"
+dev_account_id        = "222222222222"
+operator_user_name    = "alex.admin"
+trail_bucket          = "aws-cloudtrail-logs-111111111111-example"
+
+red_team_active     = false
+responder_active    = true
+investigator_active = true

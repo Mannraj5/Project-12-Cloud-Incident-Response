@@ -1,0 +1,42 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+tfplan.json
+plan.txt
+crash.log
+crash.*.log
+.terraform.tfstate.lock.info
+
+# Real values stay local: account IDs, emails
+*.tfvars
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+accounts.local.json
+
+# Raw CloudTrail, Athena exports and evidence cases hold account IDs, ARNs and IPs. Only the redacted
+# results and the register are committed.
+stratus-output/
+logs/
+cases/
+modules/*/build/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Evidence originals before redaction
+evidence/raw/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+modules/*/.terraform.lock.hcl
