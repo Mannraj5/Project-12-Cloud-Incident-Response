@@ -81,50 +81,70 @@ scenarios:
     technique: aws.persistence.iam-backdoor-user
     attack: T1098.001
     title: Create an access key on an existing IAM user
-    window: null
-    detonated_at: null
-    outcome: pending
+    window: 2026-12-12T10:11:01Z/2026-12-12T10:55:05Z
+    detonated_at: 2026-12-12T10:13:15Z  # key ...EI3D created
+    outcome: succeeded
     expected_control: P9 aws_iam_access_key_created + p12-key-containment
-    detections: []
-    detection: pending
-    contained_at: null
+    detections:
+      - {by: "p9:aws_iam_access_key_created", alert_at: 2026-12-12T10:44:24Z}
+    detection: detected
+    contained_at: 2026-12-12T10:15:16Z  # CloudTrail UpdateAccessKey by p12-key-containment-lambda, key ...EI3D
     new_rule: null
-    cleanup_verified: false
-    notes: ""
+    cleanup_verified: true   # stratus cleanup (COLD); no IAM users left in Dev at 10:55:05Z
+    notes: >-
+      Warm-up created stratus-red-team-backdoor-9910136b-usr (10:11:01Z); detonation added
+      key ...EI3D (10:13:15Z). The containment Lambda set it Inactive at 10:15:16Z, 2.0 min
+      later, before any alert. P9 alerted on the key at 10:44:24Z: 31.1 min, almost all of it
+      the manual sync at about 10:40Z. The new rule 11 also alerted on the warm-up CreateUser
+      at 10:49:51Z (setup, not part of the attack; in a real incident it would be the earlier
+      sign of the same actor).
 
   - id: S4
     technique: aws.exfiltration.ec2-share-ebs-snapshot
     attack: T1537
     title: Share an EBS snapshot with an outside account
-    window: null
-    detonated_at: null
-    outcome: pending
-    expected_control: none known (expected gap) / GuardDuty
+    window: 2026-12-12T10:59:58Z/2026-12-12T11:17:00Z
+    detonated_at: 2026-12-12T11:02:03Z
+    outcome: blocked
+    expected_control: "none planned; blocked by P11 EBS default encryption (aws/ebs key); detection expected to be a gap"
     detections: []
-    detection: pending
+    detection: gap
     contained_at: null
-    new_rule: null
-    cleanup_verified: false
-    notes: ""
+    new_rule: "p9:aws_ebs_snapshot_or_ami_shared"
+    cleanup_verified: true   # stratus cleanup (COLD); no EBS volumes or snapshots in Dev Sydney at 11:17:00Z
+    notes: >-
+      ModifySnapshotAttribute (share with a fictitious outside account) failed. EBS default
+      encryption, turned on by the Project 11 account baseline, uses the AWS managed key
+      aws/ebs, and snapshots encrypted with it cannot be shared with another account. The
+      sharing list stayed empty. Residual risk: an admin could copy the snapshot with their
+      own KMS key and share that; that path is not blocked.
+      No existing rule alerted (gap). New P9 rule aws_ebs_snapshot_or_ami_shared (High,
+      derived field detlab.share_added_to) was imported at about 11:14Z and its first run
+      alerted on the failed attempt at 11:14:39Z, 12.6 min after detonation.
 
   - id: S5
     technique: aws.credential-access.secretsmanager-batch-retrieve-secrets
     attack: T1555.006
     title: Read many Secrets Manager secrets in batches
-    window: null
-    detonated_at: null
-    outcome: pending
+    window: 2026-12-12T11:18:39Z/2026-12-12T11:25:32Z
+    detonated_at: 2026-12-12T11:19:36Z
+    outcome: succeeded
     expected_control: none known (expected gap) / GuardDuty
     detections: []
-    detection: pending
+    detection: gap
     contained_at: null
-    new_rule: null
-    cleanup_verified: false
-    notes: ""
+    new_rule: "p9:aws_secretsmanager_batch_retrieval"
+    cleanup_verified: true   # stratus cleanup (COLD); zero secrets, none pending deletion, at 11:25:32Z
+    notes: >-
+      Warm-up (Terraform) created 42 fake secrets and read each back with GetSecretValue
+      (11:18Z). Detonation: five BatchGetSecretValue calls with a tag-key filter returned all
+      42 at 11:19:36Z. Logs reached the SIEM within about 2 minutes; no existing rule alerted
+      (gap). New P9 rule aws_secretsmanager_batch_retrieval, imported at about 11:23Z, raised
+      five High alerts (one per call) on its first run at 11:23:54Z, 4.3 min after detonation.
 
 teardown:
-  red_team_assignment_removed: false
+  red_team_assignment_removed: true   # 2026-12-12 ~11:30Z, infra/mgmt apply with red_team_active=false
   guardduty_disabled: false
   containment_disabled: false
-  stratus_cleanup_all: false
+  stratus_cleanup_all: true           # 2026-12-12 11:25Z, every technique COLD; no IAM users, volumes, snapshots or secrets left
   cost_usd: null          # real spend from Cost Explorer, e.g. 0.12

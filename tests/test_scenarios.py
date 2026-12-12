@@ -42,7 +42,10 @@ def test_finished_register_meets_definition_of_done():
 
 
 def test_fresh_register_is_not_done():
-    problems = scenarios.done_problems(real())
+    data = copy.deepcopy(real())
+    by_id(data, "S5")["outcome"] = "pending"  # every scenario has run by now; fake a fresh one
+    data["teardown"]["cost_usd"] = None
+    problems = scenarios.done_problems(data)
     assert any("not run yet" in p for p in problems)
     assert any("cost_usd" in p for p in problems)
 
@@ -51,6 +54,7 @@ def test_gap_needs_a_new_rule():
     data = finished()
     by_id(data, "S4")["detection"] = "gap"
     by_id(data, "S4")["detections"] = []
+    by_id(data, "S4")["new_rule"] = None
     assert any("new_rule" in e for e in scenarios.validate(data))
     by_id(data, "S4")["new_rule"] = "p9:aws_ebs_snapshot_shared_externally"
     assert scenarios.validate(data) == []

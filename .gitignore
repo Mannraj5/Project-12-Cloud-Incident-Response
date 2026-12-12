@@ -23,6 +23,7 @@ accounts.local.json
 stratus-output/
 logs/
 cases/
+data/        # CloudTrail copies synced for the P9 SIEM belong in the P9 repo, never here
 modules/*/build/
 
 # Python

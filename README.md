@@ -16,28 +16,35 @@ following NIST SP 800-61 Rev. 3.
 - Evidence preserved with S3 Object Lock, SHA-256 manifests and a chain of custody log.
 - Two playbooks ([compromised access key](playbooks/compromised-access-key.md), [logging tampering](playbooks/logging-tampering.md)) and an incident report with an Australian Notifiable Data Breaches assessment.
 
-## Results so far
+## Results
 
-| # | Attack | Result | First alert | Contained |
-|---|---|---|---|---|
-| S1 | Stop CloudTrail logging | succeeded: the guardrail SCP had never been attached | 4.6 min | 28.2 min (logging restarted) |
-| S1R | Same, after attaching the SCP | denied, and still alerted | 10.0 min | nothing to contain |
-| S2 | Admin IAM user with an access key | succeeded | 23.1 min | **4.0 min, automatic** |
-| S3–S5 | | not run yet | | |
+| # | Attack | Result | First alert | Contained | Gap → new rule |
+|---|---|---|---|---|---|
+| S1 | Stop CloudTrail logging | succeeded: the guardrail SCP had never been attached | 4.6 min | 28.2 min (logging restarted) | — |
+| S1R | Same, after attaching the SCP | **denied**, and still alerted | 10.0 min | nothing to contain | — |
+| S2 | Admin IAM user with an access key | succeeded | 23.1 min | **4.0 min, automatic** | rule 11 |
+| S3 | Backdoor access key on an existing user | succeeded | 31.1 min | **2.0 min, automatic** | — |
+| S4 | Share an EBS snapshot with an outside account | **blocked** by EBS default encryption | none | nothing to contain | rule 12 |
+| S5 | Read 42 secrets with `BatchGetSecretValue` | succeeded | none | fake secrets deleted | rule 13 |
 
-What the first three runs found:
+Each new rule was imported into the SIEM and alerted on the real attack events on its first
+run. Alert times include my manual log sync, which was most of the delay in S2 and S3.
+
+What the runs found:
 
 - **A preventive control that only existed on paper.** The Project 8 SCP that should deny
   stopping trails had never been attached. It is now managed in
   [`remediation/org-guardrails`](remediation/org-guardrails/), and the re-run was denied
   ([design note 4](docs/design-notes.md#4-preventive-control-first-and-what-s1-actually-showed)).
-- **A detection gap.** In S2 only the access key alerted; creating the admin user and
-  attaching AdministratorAccess raised nothing. I wrote a new P9 rule for it, which alerted
-  on the real events on its first run
+- **A control that worked without being designed for it.** EBS default encryption, turned
+  on in Project 11 for a CIS check, uses the AWS managed key, and snapshots encrypted with it
+  cannot be shared. S4 failed because of it. An admin could still copy the snapshot under
+  their own KMS key and share that.
+- **Three detection gaps, three new rules.** Creating an admin user, sharing a snapshot and
+  reading secrets in bulk raised nothing. Rules 11 to 13 now cover them
   ([Project 9 PR](https://github.com/Mannraj5/Project-9-Cloud-Detection-Engineering/pull/1)).
-- **The automation beat the alert.** The containment Lambda disabled the S2 key
-  4 minutes after the attack, before any alert reached the SIEM. Most of the alert delay
-  was my manual log sync, not the rule.
+- **The automation beat the alert.** The containment Lambda disabled the S2 and S3 keys
+  in 4 and 2 minutes, before any alert reached the SIEM.
 
 Full table, generated from [`registers/scenarios.yml`](registers/scenarios.yml):
 [docs/detection-results.md](docs/detection-results.md).
@@ -54,7 +61,7 @@ flowchart LR
   end
   AWS -->|org trail| B[(Trail bucket<br/>management account)]
   B --> A[Athena<br/>workgroup p12-ir]
-  B --> E[P9 Elastic SIEM<br/>11 rules]
+  B --> E[P9 Elastic SIEM<br/>13 rules]
   A --> V[(Evidence vault<br/>Object Lock)]
   E --> R[Detection results<br/>+ incident report]
   A --> R
