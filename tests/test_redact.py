@@ -47,3 +47,11 @@ def test_account_id_at_end_of_sentence():
     # Prowler writes "... configured for the account <id>." (found in the first real scan)
     assert [k for k, _ in find_leaks(f"not configured for the account {ACCT}.")] == ["account_id"]
     assert ACCT not in scrub(f"for the account {ACCT}.")
+
+
+def test_scan_tree_skips_local_only_files(tmp_path: Path):
+    (tmp_path / "cases" / "S2").mkdir(parents=True)
+    (tmp_path / "cases" / "S2" / "timeline.csv").write_text(ACCT, encoding="utf-8")
+    (tmp_path / "athena").mkdir()
+    (tmp_path / "athena" / "00-create-table.local.sql").write_text(ACCT, encoding="utf-8")
+    assert scan_tree(tmp_path) == []

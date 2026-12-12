@@ -36,8 +36,8 @@ run "defaults_are_safe" {
     error_message = "Default interval is 5 minutes."
   }
   assert {
-    condition     = aws_lambda_function.this.reserved_concurrent_executions == 1
-    error_message = "Only one run at a time."
+    condition     = aws_lambda_function.this.reserved_concurrent_executions == -1 || aws_lambda_function.this.reserved_concurrent_executions == null
+    error_message = "No reserved concurrency by default (new accounts refuse it)."
   }
 }
 

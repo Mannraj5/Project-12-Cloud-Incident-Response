@@ -23,7 +23,8 @@ ALLOWED_IPS = {"0.0.0.0", "127.0.0.1"}
 
 TEXT_SUFFIXES = {".md", ".yml", ".yaml", ".json", ".csv", ".tf", ".hcl", ".py", ".txt", ".example", ".toml", ".sql"}
 SKIP_DIRS = {".git", ".venv", ".terraform", "__pycache__", ".pytest_cache", "raw"}
-SKIP_TOP = {"stratus-output", "logs"}  # local-only folders, gitignored
+SKIP_TOP = {"stratus-output", "logs", "cases"}  # local-only folders, gitignored
+LOCAL_SUFFIX = ".local.sql"  # Athena SQL with real values, gitignored
 
 
 def find_leaks(text: str) -> list[tuple[str, str]]:
@@ -62,7 +63,7 @@ def scan_tree(root: Path) -> list[tuple[Path, str, str]]:
     found = []
     for path in root.rglob("*"):
         parts = path.relative_to(root).parts
-        if not path.is_file() or any(p in SKIP_DIRS for p in parts) or parts[0] in SKIP_TOP:
+        if not path.is_file() or any(p in SKIP_DIRS for p in parts) or parts[0] in SKIP_TOP or path.name.endswith(LOCAL_SUFFIX):
             continue
         if path.suffix.lower() not in TEXT_SUFFIXES and path.name not in {".gitignore"}:
             continue

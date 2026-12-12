@@ -89,9 +89,9 @@ resource "aws_lambda_function" "this" {
   timeout          = 60
   memory_size      = 128
 
-  # One copy at a time: two overlapping runs would only repeat the same idempotent call,
-  # but this keeps the logs readable.
-  reserved_concurrent_executions = 1
+  # Optional. New accounts have a concurrency quota of 10 and AWS keeps all 10 unreserved,
+  # so reserving any is refused there. Overlapping runs only repeat an idempotent call.
+  reserved_concurrent_executions = var.reserved_concurrency
 
   environment {
     variables = {

@@ -40,3 +40,6 @@ evidence/raw/
 Thumbs.db
 .DS_Store
 modules/*/.terraform.lock.hcl
+
+# Athena SQL with real bucket / account values filled in
+*.local.sql

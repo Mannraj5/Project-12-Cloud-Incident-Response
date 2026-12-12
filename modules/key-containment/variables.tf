@@ -48,6 +48,12 @@ variable "exempt_tag" {
   default     = "p12-containment-exempt"
 }
 
+variable "reserved_concurrency" {
+  description = "Reserved concurrency for the function. null = unreserved (needed in accounts with the default quota of 10)."
+  type        = number
+  default     = null
+}
+
 variable "log_retention_days" {
   description = "CloudWatch log retention for the function."
   type        = number
