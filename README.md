@@ -14,7 +14,7 @@ following NIST SP 800-61 Rev. 3.
 - Investigation in Athena over the organisation CloudTrail ([queries](athena/)).
 - **Automated containment:** a Lambda that deactivates new, unapproved access keys. It has a dry-run mode, a kill switch, and never deletes anything ([why it polls](docs/design-notes.md#1-containment-polls-iam-instead-of-reacting-to-the-cloudtrail-event)).
 - Evidence preserved with S3 Object Lock, SHA-256 manifests and a chain of custody log.
-- Two playbooks ([compromised access key](playbooks/compromised-access-key.md), [logging tampering](playbooks/logging-tampering.md)) and an incident report with an Australian Notifiable Data Breaches assessment.
+- Two playbooks ([compromised access key](playbooks/compromised-access-key.md), [logging tampering](playbooks/logging-tampering.md)) and an [incident report](docs/incident-report.md) with an Australian Notifiable Data Breaches assessment.
 
 ## Results
 
@@ -94,6 +94,8 @@ The full lab, including the AWS steps, is in [docs/lab-guide.md](docs/lab-guide.
 | `docs/lab-guide.md` | every step, in order |
 | `docs/design-notes.md` | the decisions and what I would change in production |
 | `docs/threat-model.md` | STRIDE for the lab itself |
+| `docs/incident-report.md` | the incident report: timeline, detection, response, findings, NDB assessment |
+| `docs/tabletop.md` | tabletop exercise: the same attack path reaching real customer data |
 | `athena/` | table DDL, attacker timeline, one query per scenario, time-to-contain |
 | `modules/key-containment/` | containment Lambda + schedule (Terraform, tests) |
 | `modules/evidence-vault/` | Object Lock evidence bucket (Terraform, tests) |

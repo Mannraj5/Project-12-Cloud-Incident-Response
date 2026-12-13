@@ -17,6 +17,7 @@ scenarios:
     expected_control: SCP ProtectAuditTrail (preventive) - NOT ATTACHED, see notes
     detections:
       - {by: "p9:aws_cloudtrail_logging_tampering", alert_at: 2026-12-12T06:34:24Z}
+      - {by: "guardduty:Stealth:IAMUser/CloudTrailLoggingDisabled", alert_at: 2026-12-12T06:40:46Z, note: "severity 2.0 (Low)"}
     detection: detected
     contained_at: 2026-12-12T06:58:02Z  # responder StartLogging
     new_rule: null

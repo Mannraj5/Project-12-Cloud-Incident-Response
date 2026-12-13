@@ -12,6 +12,7 @@ usually has something else to hide. Look for that something else.
 - [ ] Which trail? The org trail (`harbourline-org-trail`) or a local trail in the member account?
 - [ ] Who, from where, and what else did the same identity do in the hour before and after? Run `athena/10-attacker-timeline.sql` on that session.
 - [ ] Is the org trail still logging? `aws cloudtrail get-trail-status --name <org trail>` from the management account: `IsLogging: true`, and a recent `LatestDeliveryTime`.
+- [ ] If the call was **not** denied, check that the guardrail SCP is actually attached: `aws organizations list-policies-for-target --target-id <root id> --filter SERVICE_CONTROL_POLICY` from the management account. In S1 it was not.
 
 ## 2. Contain (Respond, RS.MI)
 
@@ -26,7 +27,7 @@ usually has something else to hide. Look for that something else.
 
 ## 4. Eradicate and recover (RS.MI, RC.RP)
 
-- [ ] Remove any trail, event selector or S3 lifecycle change the actor made.
+- [ ] Remove any trail, event selector or S3 lifecycle change the actor made. The SCP blocks `DeleteTrail` for everyone in member accounts, so delete the actor's trail through the break-glass role `OrganizationAccountAccessRole` (profile `p12-breakglass-dev`). That delete alerts too: note it as planned.
 - [ ] Check the trail bucket policy and lifecycle rules have not changed. Compare with the last known good copy.
 - [ ] Confirm log file validation is still on: `aws cloudtrail validate-logs` over the incident window.
 
@@ -35,3 +36,16 @@ usually has something else to hide. Look for that something else.
 - [ ] Timeline in the incident report, with the length of any logging gap.
 - [ ] Was the preventive control (SCP) enough? If the attempt worked anywhere, write the guardrail change.
 - [ ] NDB check: tampering alone is not a breach, but what the actor did during a gap might be.
+
+## Tested in the lab (12 December 2026)
+
+| Run | What happened | First alert | Contained |
+|---|---|---|---|
+| S1 | `StopLogging` on a trail the attacker created **succeeded**: the SCP was not attached | 4.6 min (GuardDuty Low, 10.9 min) | 28.2 min, `StartLogging` |
+| S1R | Same call after attaching the SCP: **denied** twice | 10.0 min, on the denied call | nothing to contain |
+
+What changed in this playbook afterwards:
+
+- Triage now checks that the SCP is attached, not just that the call failed. "The SCP would have stopped it" had never been tested before S1.
+- The blind spot in S1 was only the attacker's own trail. The organisation trail, owned by the management account, recorded every call. Check which trail was hit before treating it as a logging gap.
+- Clean-up of the attacker's trail needs the break-glass role, and creates an expected alert. Write it down before you do it.
