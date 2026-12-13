@@ -74,6 +74,13 @@ S1 showed it had never been attached; [`remediation/org-guardrails`](remediation
 attaches it now, with the management account's `OrganizationAccountAccessRole` as the
 only break-glass exception.
 
+## Presentation
+
+The slides, 11 in total, with the talk track in the speaker notes:
+[cloud-incident-response.pptx](docs/presentation/cloud-incident-response.pptx).
+GitHub can't preview PowerPoint files: open the link and click **Download raw file**
+(the download icon at the top right of the file view).
+
 ## Run it
 
 ```powershell
@@ -96,6 +103,7 @@ The full lab, including the AWS steps, is in [docs/lab-guide.md](docs/lab-guide.
 | `docs/threat-model.md` | STRIDE for the lab itself |
 | `docs/incident-report.md` | the incident report: timeline, detection, response, findings, NDB assessment |
 | `docs/tabletop.md` | tabletop exercise: the same attack path reaching real customer data |
+| `docs/presentation/` | slide deck with the talk track in the notes |
 | `athena/` | table DDL, attacker timeline, one query per scenario, time-to-contain |
 | `modules/key-containment/` | containment Lambda + schedule (Terraform, tests) |
 | `modules/evidence-vault/` | Object Lock evidence bucket (Terraform, tests) |
