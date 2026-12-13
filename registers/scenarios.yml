@@ -145,7 +145,7 @@ scenarios:
 
 teardown:
   red_team_assignment_removed: true   # 2026-12-12 ~11:30Z, infra/mgmt apply with red_team_active=false
-  guardduty_disabled: false
-  containment_disabled: false
+  guardduty_disabled: true            # 2026-12-13, infra/dev destroy deleted the detector (trial ended early)
+  containment_disabled: true          # 2026-12-13, infra/dev destroy removed Lambda, schedule, roles, log group
   stratus_cleanup_all: true           # 2026-12-12 11:25Z, every technique COLD; no IAM users, volumes, snapshots or secrets left
   cost_usd: null          # real spend from Cost Explorer, e.g. 0.12
