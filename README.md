@@ -2,6 +2,10 @@
 
 [![ci](https://github.com/Mannraj5/Project-12-Cloud-Incident-Response/actions/workflows/ci.yml/badge.svg)](https://github.com/Mannraj5/Project-12-Cloud-Incident-Response/actions/workflows/ci.yml)
 
+**Video walkthrough (7 min):** [youtu.be/lYPYW3k95kI](https://youtu.be/lYPYW3k95kI)
+
+[![Video walkthrough: Cloud Incident Response](https://img.youtube.com/vi/lYPYW3k95kI/hqdefault.jpg)](https://youtu.be/lYPYW3k95kI)
+
 **Problem:** detection rules only matter if they catch a real attack, and a responder
 only gets good by working real incidents. This lab runs five real AWS attack techniques in
 my own Dev account, then detects, investigates, contains and reports on each one,
@@ -79,7 +83,7 @@ only break-glass exception.
 The slides, 11 in total, with the talk track in the speaker notes:
 [cloud-incident-response.pptx](docs/presentation/cloud-incident-response.pptx).
 GitHub can't preview PowerPoint files: open the link and click **Download raw file**
-(the download icon at the top right of the file view).
+(the download icon at the top right of the file view). The recorded version is the [video walkthrough](https://youtu.be/lYPYW3k95kI).
 
 ## Run it
 
